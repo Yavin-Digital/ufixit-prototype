@@ -30,7 +30,7 @@ integrations:
   auth: true                   # customer account + admin sign-in shown in prototype
   storage: false               # no uploads in the prototype
   email_sendgrid: false        # order confirmation email undecided (Rath to research, see Open Questions)
-  payment_gateway: ""          # undecided (see Open Questions)
+  payment_gateway: "authnet"   # keep current Authorize.Net gateway (Rath, 2026-12-01)
   woocommerce_api: false
   age_gate: false
   spot_prices_ticker: false
@@ -45,10 +45,10 @@ features:
   forms: "contact"             # contact, shipping inquiry, share-feedback pages
   auth: "credentials"          # account.html (customers); admin demo sign-in is a stub
   ecommerce: "checkout"        # cart, mock checkout, order confirmation, order lookup
-  payments: ""                 # open: gateway not chosen (Rath, see Open Questions)
+  payments: "authnet"          # keep current Authorize.Net gateway (Rath, 2026-12-01)
   affiliates: "none"
   qbo: "none"
-  woo_sync: ""                 # open: Rath to decide (see Open Questions)
+  woo_sync: "none"             # no ongoing Woo sync; one-time catalog/order migration at cutover (Rath, 2026-12-01)
   campaign: "none"
   media: "none"
 
@@ -60,7 +60,7 @@ content_types:
     public_routes:
       - "/shop.html"
       - "/product-*.html"
-    notes: "438 parts. Admin parts page covers part #, compatibility/replaces, cost/price, on hand, reorder level, supplier."
+    notes: "438 parts. Admin parts page covers part #, compatibility/replaces, cost/price, on hand, reorder level, supplier. Per-store on-hand qty is updated from the legacy POS FTP .zip/XML import (no API; Rath, 2026-12-01)."
   - id: "stores"
     label: "Store locations"
     mode: "cms"
@@ -336,7 +336,7 @@ pages:
   - path: "/admin/parts.html"
     name: "Admin parts and inventory"
   - path: "/admin/pos.html"
-    name: "Admin POS integration (demo)"
+    name: "Admin POS inventory import (status and log)"
   - path: "/admin/customers.html"
     name: "Admin customers"
   - path: "/admin/settings.html"
@@ -386,17 +386,17 @@ Prototype links:
 - Cart, mock checkout, order confirmation, order lookup, customer account page.
 - DIY Tips hub with articles, and News articles (blog, `blog_mode: cms`).
 - About, Mission, Store Hours and Holidays, Warranty and Returns, Team, contact pages for each store, shipping, share-feedback pages.
-- Demo admin (now in scope, see below): dashboard, reports, orders, parts/inventory, POS integration, customers, settings. Data is generated demo data (about 8.8k orders over 2 years, fixed seed); sign-in is a stub.
+- Demo admin (now in scope, see below): dashboard, reports, orders, parts/inventory, POS inventory import status/log, customers, settings. Data is generated demo data (about 8.8k orders over 2 years, fixed seed); sign-in is a stub.
 - Admin dashboard: 30-day KPIs vs prior 30 days, net sales chart, top sellers, recent and open orders, low stock.
 - Admin reports: quick and custom ranges, channel filter, online + in-store (POS) split, top parts by units and revenue, sales by category and channel, paginated order history, CSV export.
 - Admin parts: part number, compatibility/replaces, cost/price, on hand, reorder level, supplier, low-stock alerts, orders per part.
-- Admin POS: generic "POS provider" demo connect toggle, sync status and log. The vendor is not chosen.
+- Admin POS: legacy POS inventory import. A scheduled job downloads a `.zip` from an FTP location, unzips it, parses the XML inside, and updates per-store inventory. There is no POS API and no order write-back to the POS (Rath, 2026-12-01). The `/admin/pos.html` page is import status and log, not a vendor connect toggle.
 
 ## Feature modes
 
 `features.blog_mode` is `cms`: the prototype includes DIY Tips and News articles. Do not ship a hard-coded post array. Implementation installs `@yavin/feature-blog` at the newest exact tag (`v0.1.0` as of 2026-11-18, from `gh api repos/Yavin-Digital/feature-blog/tags`); Project Setup rewrites the tag here at Phase 3.
 
-`features.forms` is `contact`. `features.auth` is `credentials` (customer accounts; the admin sign-in in the prototype is a stub and must become real). `features.ecommerce` is `checkout`. `features.payments` and `features.woo_sync` are blank until Rath answers the questions below. `project_type` is `ecomm` on `app-shell-scaffold` (Mike's decision, 2026-11-18).
+`features.forms` is `contact`. `features.auth` is `credentials` (customer accounts; the admin sign-in in the prototype is a stub and must become real). `features.ecommerce` is `checkout`. `features.payments` is `authnet` (keep the live site's Authorize.Net gateway; Rath, 2026-12-01). `features.woo_sync` is `none`: WooCommerce is not the backend; catalog and related Woo data get a one-time migration at cutover (Rath, 2026-12-01). `project_type` is `ecomm` on `app-shell-scaffold` (Mike's decision, 2026-11-18).
 
 Blog is not a content type and is not duplicated under `content_types`.
 
@@ -414,27 +414,31 @@ Blog is not a content type and is not duplicated under `content_types`.
 - Brand tokens are in `brand.html` and `css/site.css`. Keep the self-hosted Oswald and Source Serif 4. Do not use banned Unsplash stock.
 - Flat root HTML naming is a prototype convention only.
 - Admin pages are noindex and the Admin footer link is `rel=nofollow`. Keep the admin out of search.
+- Do not invent a POS API or order write-back to the POS. Per-store inventory updates come only from the scheduled FTP `.zip` → unzip → XML import (Rath, 2026-12-01).
 
 ## Open Questions
 
-All items below are for Rath. Blocking means it would change a mode, integration or content type before Phase 3 can finish; non-blocking means it can be answered during the build.
+Blocking means it would change a mode, integration or content type before Phase 3 can finish; non-blocking means it can be answered during the build.
 
-- **Blocking:** Payment gateway (`features.payments`, `integrations.payment_gateway`): authnet, stripe or both? Not chosen. Rath to decide.
-- **Blocking:** Does WooCommerce stay the system of record (`features.woo_sync`), or is the catalog migrated once? Rath to decide.
-- **Blocking:** POS vendor for in-store sales (the admin POS page is a generic demo). Rath to decide.
-- **Non-blocking:** Confirm `project_type: ecomm` vs `headless-ecomm`, and `deployment.region: sfo3` (Rath/DevOps).
+- **Non-blocking:** Confirm `project_type: ecomm` vs `headless-ecomm`, and `deployment.region: sfo3` (Rath/DevOps). Rath's 2026-12-01 decision (full Node ecommerce, no WooCommerce backend) implies `ecomm`; this confirmation is left open.
 - **Non-blocking:** Contact email for the site and stores. Rath to research.
 - **Non-blocking:** GA4 measurement ID(s) (`integrations.ga4_ids`). Rath to research.
 - **Non-blocking:** Whether an order confirmation email is needed (`integrations.email_sendgrid`). Rath to research.
 - **Non-blocking:** South Dallas street number: the live store page heading, schema and Google/Waze listing say 442 East Wheatland Rd; the live page body also shows 438. The prototype uses 442.
 - **Non-blocking:** Holiday matrix (New Year's Eve 9-3, etc.): confirm annually, and check whether Arlington's Saturday change affects holiday copy.
+- **Non-blocking:** Legacy POS inventory import: FTP host and credentials. Store credentials in an env secret; never commit them to the repo. Rath to research.
+- **Non-blocking:** A sample inventory `.zip` / XML file from the current FTP drop, so Implementation can parse against a real file. Rath to research.
+- **Non-blocking:** How often the live site pulls that inventory file (update frequency). Rath to research.
+- **Non-blocking:** Where the current WordPress inventory-import code lives (the FTP download, unzip, and XML parse). Rath to research.
 
 Resolved on 2026-11-18: Node stack (Mike); South Dallas ZIP 75116 (live store page, schema, Google/Waze listing; the live footer's 75237 is wrong); East Dallas is 9919 Garland Rd (Mike); Lisa's approval of the prototype and demo admin (Mike).
+
+Resolved on 2026-12-01 (Rath): `features.payments` and `integrations.payment_gateway` are `authnet` (keep the current Authorize.Net gateway). `features.woo_sync` is `none`; WooCommerce is not the backend, and Woo data gets a one-time migration at cutover. The in-store POS is a legacy system with no API; it holds inventory across locations, and the site updates stock by downloading a `.zip` from an FTP location, unzipping it, and parsing the XML inside. There is no order write-back to the POS. The admin POS page is import status and log.
 
 ## Out of Scope
 
 - Going live, DNS cutover, and migrating WooCommerce data (later phases).
-- Real payment processing and real POS sync in the prototype (checkout and POS are mock/demo).
+- Real payment processing and the live FTP inventory import in the prototype (checkout and the admin import page are mock/demo).
 - Real orders in the admin (demo data only).
 - The 72 DROP URLs from the signed url-index (sample-page, authors, etc.).
 
